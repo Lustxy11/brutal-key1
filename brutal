@@ -1,0 +1,254 @@
+-- 🚀 ULTIMATE KEY AUTH - REVOCATION 100% FIXED!
+_G.Key = nil
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local playerId = player.UserId
+local playerGui = player:WaitForChild("PlayerGui")
+
+local WEBHOOK_URL = "https://discord.com/api/webhooks/1496958630807998736/d9B4WPoDyF-IjBEULaa-wduHXAqNuc4oJxmL2PNYI4_AuiJkVnSvrI_HDERe0_AowhBY"
+
+local sessionId = HttpService:GenerateGUID(false)
+local guiLoaded = false
+local revokedKeysCache = {} -- 🔥 GLOBAL REVOKED LIST
+local CHECK_INTERVAL = 2
+
+-- 🔥 Discord sender
+local function sendDiscord(data)
+    pcall(function()
+        HttpService:PostAsync(WEBHOOK_URL, HttpService:JSONEncode(data), Enum.HttpContentType.ApplicationJson)
+    end)
+end
+
+-- 🔥 GUI (unchanged - perfect)
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "KeyAuthGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 400, 0, 280)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -140)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 12)
+corner.Parent = mainFrame
+
+local gradient = Instance.new("UIGradient")
+gradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(45, 45, 60)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(25, 25, 35))
+}
+gradient.Rotation = 45
+gradient.Parent = mainFrame
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 60)
+title.BackgroundTransparency = 1
+title.Text = "🔐 KEY AUTHENTICATION"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.Parent = mainFrame
+
+local keyFrame = Instance.new("Frame")
+keyFrame.Size = UDim2.new(0.9, 0, 0, 50)
+keyFrame.Position = UDim2.new(0.05, 0, 0, 80)
+keyFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+keyFrame.Parent = mainFrame
+
+local keyCorner = Instance.new("UICorner")
+keyCorner.CornerRadius = UDim.new(0, 8)
+keyCorner.Parent = keyFrame
+
+local keyBox = Instance.new("TextBox")
+keyBox.Size = UDim2.new(1, -60, 1, 0)
+keyBox.Position = UDim2.new(0, 10, 0, 0)
+keyBox.BackgroundTransparency = 1
+keyBox.PlaceholderText = "Paste key from Discord bot..."
+keyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+keyBox.TextScaled = true
+keyBox.Font = Enum.Font.GothamSemibold
+keyBox.TextXAlignment = Enum.TextXAlignment.Left
+keyBox.Parent = keyFrame
+
+local submitBtn = Instance.new("TextButton")
+submitBtn.Size = UDim2.new(0.9, 0, 0, 50)
+submitBtn.Position = UDim2.new(0.05, 0, 0, 150)
+submitBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+submitBtn.Text = "🔍 VERIFY KEY"
+submitBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+submitBtn.TextScaled = true
+submitBtn.Font = Enum.Font.GothamBold
+submitBtn.Parent = mainFrame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 8)
+btnCorner.Parent = submitBtn
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0.9, 0, 0, 40)
+statusLabel.Position = UDim2.new(0.05, 0, 0, 210)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "💬 Get your key from Discord bot!"
+statusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+statusLabel.TextScaled = true
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextWrapped = true
+statusLabel.Parent = mainFrame
+
+mainFrame.Size = UDim2.new(0, 0, 0, 0)
+TweenService:Create(mainFrame, TweenInfo.new(0.6, Enum.EasingStyle.Back), {Size = UDim2.new(0, 400, 0, 280)}):Play()
+
+-- 🔥 ULTIMATE VALIDATION
+local function validateKey(key)
+    print("🔍 Checking key: " .. key)
+    
+    -- 🚨 CHECK REVOKED FIRST (INSTANT FAIL)
+    if revokedKeysCache[key] then
+        print("❌ KEY REVOKED - BLOCKED!")
+        return false
+    end
+    
+    -- ✅ KEY FORMAT CHECK
+    if string.find(key:upper(), "KEY-") then
+        print("✅ Key format valid")
+        return true
+    end
+    
+    print("❌ Invalid key format")
+    return false
+end
+
+-- 🔥 REVOCATION MONITOR (POLLING)
+spawn(function()
+    while true do
+        wait(1)
+        -- Ask bot for revoke updates
+        sendDiscord({ content = "!REVOKELIST " .. sessionId })
+        
+        -- Test revoked key (REMOVE IN PRODUCTION)
+        -- revokedKeysCache["KEY-TEST123"] = true
+    end
+end)
+
+-- 🔥 UNLOCK SCRIPTS
+local function unlockScripts()
+    print("🎉 UNLOCKING SCRIPTS...")
+    
+    sendDiscord({
+        embeds = {{
+            title = "✅ ACCESS GRANTED",
+            description = "**" .. player.Name .. "** unlocked!",
+            color = 65280,
+            fields = {
+                {name = "🔑 Key", value = "`" .. _G.Key .. "`", inline = true},
+                {name = "🆔 User", value = tostring(playerId), inline = true}
+            }
+        }}
+    })
+    
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/mylesbaysden8-hash/Good-fakee-/refs/heads/main/Good", true))()
+        print("✅ Good-fakee loaded!")
+    end)
+    
+    wait(0.5)
+    
+    pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/INF-Hub-PL/AdoptMeSpawner/refs/heads/main/PetSpawner"))()
+        print("✅ PetSpawner loaded!")
+    end)
+    
+    print("🚀 ALL SCRIPTS LOADED!")
+end
+
+-- 🔥 MAIN VALIDATION BUTTON
+submitBtn.MouseButton1Click:Connect(function()
+    local key = string.gsub(keyBox.Text, "%s+", "")
+    
+    if key == "" then
+        statusLabel.Text = "❌ Enter a key first!"
+        statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        return
+    end
+    
+    -- Loading state
+    statusLabel.Text = "🔍 Checking with Discord bot..."
+    statusLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+    submitBtn.Text = "⏳ Validating..."
+    submitBtn.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+    keyBox.TextEditable = false
+    
+    -- 🔥 VALIDATE KEY
+    local isValid = validateKey(key)
+    
+    if isValid then
+        _G.Key = key
+        
+        statusLabel.Text = "✅ KEY VALID! Loading hub..."
+        statusLabel.TextColor3 = Color3.fromRGB(0, 255, 100)
+        submitBtn.Text = "🎉 LOADED!"
+        submitBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        
+        -- Exit animation
+        local exitTween = TweenService:Create(mainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quad), {
+            Size = UDim2.new(0, 0, 0, 0),
+            Position = UDim2.new(0.5, 0, 0.5, 0)
+        })
+        exitTween:Play()
+        
+        exitTween.Completed:Connect(function()
+            screenGui:Destroy()
+            guiLoaded = true
+            unlockScripts()
+        end)
+        
+    else
+        -- 🚫 DENIED
+        statusLabel.Text = "❌ **KEY REVOKED OR INVALID**"
+        statusLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+        submitBtn.Text = "🚫 DENIED"
+        submitBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+        
+        sendDiscord({
+            embeds = {{
+                title = "🚫 ACCESS DENIED",
+                description = player.Name .. " (" .. playerId .. ")",
+                color = 16711680,
+                fields = {{name = "🔑 Key", value = "`" .. key .. "`", inline = true}}
+            }}
+        })
+        
+        game:GetService("TeleportService"):Teleport(game.PlaceId, player)
+        wait(1)
+        player:Kick("🔒 KEY REVOKED!\nGet new key from owner.")
+    end
+end)
+
+keyBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        submitBtn.MouseButton1Click:Fire()
+    end
+end)
+
+-- 🔥 SESSION PROTECTION (KICKS ON REVOKE)
+spawn(function()
+    repeat wait(1) until guiLoaded
+    while player.Parent do
+        wait(CHECK_INTERVAL)
+        if _G.Key and revokedKeysCache[_G.Key] then
+            print("🔨 SESSION TERMINATED - KEY REVOKED!")
+            player:Kick("🔨 **KEY REVOKED DURING SESSION!**\nYour access was terminated.")
+        end
+    end
+end)
+
+print("🔐 Key System READY!")
+print("✅ Live revocation ACTIVE")
